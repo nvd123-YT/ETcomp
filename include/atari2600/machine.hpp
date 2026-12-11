@@ -95,6 +95,12 @@ public:
   [[nodiscard]] MachineRunResult run_native_frame(
       std::size_t (*dispatcher)(AtariMachine&),
       std::uint64_t max_cpu_cycles = 40000);
+  // Prefer generated blocks, but execute a single reference instruction whenever
+  // control flow reaches an address without a generated block. This covers
+  // RTS/indirect targets and code paths created or copied at runtime.
+  [[nodiscard]] MachineRunResult run_native_frame_with_fallback(
+      std::size_t (*dispatcher)(AtariMachine&),
+      std::uint64_t max_cpu_cycles = 40000);
   [[nodiscard]] MachineRunResult run_native_frames(
       std::size_t (*dispatcher)(AtariMachine&), std::uint32_t frames,
       std::uint64_t max_cpu_cycles_per_frame = 40000);
