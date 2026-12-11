@@ -821,6 +821,64 @@ MachineRunResult AtariMachine::run_native_frame(
   return result;
 }
 
+MachineRunResult AtariMachine::run_native_frame_with_fallback(
+    std::size_t (*dispatcher)(AtariMachine&),std::uint64_t max_cpu_cycles) {
+  MachineRunResult result;
+  if (!impl_->is_loaded) {
+    result.ok=false;
+    result.error="No cartridge is loaded.";
+    return result;
+  }
+  if (dispatcher==nullptr) {
+    result.ok=false;
+    result.error="No native block dispatcher was supplied.";
+    return result;
+  }
+
+  const auto starting_frame=frame_count();
+  const auto starting_cycles=cpu_cycles();
+  while (frame_count()==starting_frame &&
+         cpu_cycles()-starting_cycles<max_cpu_cycles) {
+    impl_->update_inputs();
+    const auto executed=dispatcher(*this);
+    if (executed!=0) {
+      result.instructions+=executed;
+      continue;
+    }
+
+    // Dynamic control flow is normal on the 6507: RTS, indirect jumps and
+    // routines copied into RIOT RAM cannot always be known by static analysis.
+    // Interpret only this unresolved instruction, then try native dispatch
+    // again on the resulting PC. Most gameplay therefore remains native.
+    const auto step=step_instruction();
+    if (!step.supported) {
+      constexpr char hex[]="0123456789ABCDEF";
+      const auto byte_hex=[&](std::uint8_t value) {
+        std::string text;
+        text.push_back(hex[(value>>4U)&0x0fU]);
+        text.push_back(hex[value&0x0fU]);
+        return text;
+      };
+      const auto word_hex=[&](std::uint16_t value) {
+        return byte_hex(static_cast<std::uint8_t>(value>>8U))+
+            byte_hex(static_cast<std::uint8_t>(value));
+      };
+      result.ok=false;
+      result.error="Interpreter fallback encountered unsupported opcode $"+
+          byte_hex(step.opcode)+" at PC $"+word_hex(step.instruction_address)+".";
+      break;
+    }
+    ++result.instructions;
+  }
+  result.frame_advanced=frame_count()>starting_frame;
+  result.cpu_cycles=cpu_cycles()-starting_cycles;
+  if (result.ok && !result.frame_advanced) {
+    result.ok=false;
+    result.error="Hybrid frame execution limit reached before the next frame.";
+  }
+  return result;
+}
+
 MachineRunResult AtariMachine::run_native_frames(
     std::size_t (*dispatcher)(AtariMachine&),std::uint32_t frames,
     std::uint64_t max_cpu_cycles_per_frame) {
