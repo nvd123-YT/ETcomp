@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "project_name": "E-T---The-Extra-Terrestrial-Recomp",
+  "tool": "Atari 2600 Recomp",
+  "exporter_version": "0.2.0",
+  "game": {
+    "input_filename": "E.T. - The Extra-Terrestrial.bin",
+    "rom_size_bytes": 8192,
+    "sha256": "e9539483b4f51853888cc5db075eb0155bbb2e6c016a3e6eadd6f19fc1fa0947",
+    "reset_vector": "F000",
+    "mapper": "F8 (8K, 2 banks)",
+    "region": "NTSC initial profile",
+    "controllers": ["joystick", "paddle"]
+  },
+  "native_recompilation": {
+    "status": "static-block-code-generated",
+    "native_instruction_count": 1146,
+    "native_basic_block_count": 383,
+    "dynamic_exit_count": 13,
+    "unsupported_opcode_count": 0
+  },
+  "assets": {"raw_rom_included": false, "cartridge_data_embedded_as_cpp": false, "matching_rom_required": true}
+}

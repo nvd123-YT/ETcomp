@@ -1,0 +1,65 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "E-T---The-Extra-Terrestrial-Recomp",
+  "repo": "nvd123-YT/E-T---The-Extra-Terrestrial-Recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your matching Atari 2600 ROM dump (.a26, .bin, or .rom), the exact revision required by this build",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["a26", "bin", "rom"] }]
+    }
+  ],
+  "start": {
+    "program": ["bin/game-launcher.exe", "game-launcher.app", "game-launcher.AppImage", "bin/game-launcher"],
+    "args": ["--rom={input:game}", "--user-dir={data}/user"]
+  },
+  "settings": [
+    { "id": "display_mode", "label": "Display mode", "help": "Choose windowed or fullscreen startup. This can also be changed in the game launcher.", "in": "args", "choices": [{ "label": "Windowed", "args": ["--windowed"] }, { "label": "Fullscreen", "args": ["--fullscreen"] }] },
+    { "id": "speed", "label": "Emulation speed", "help": "Slow motion and fast-forward. Audio is automatically muted away from 1x.", "in": "args", "choices": [{ "label": "0.5x", "args": ["--speed=0.5"] }, { "label": "1x", "args": ["--speed=1"] }, { "label": "2x", "args": ["--speed=2"] }, { "label": "4x", "args": ["--speed=4"] }] },
+    { "id": "palette", "label": "Color palette", "in": "args", "choices": [{ "label": "Original", "args": ["--palette=original"] }, { "label": "Grayscale", "args": ["--palette=grayscale"] }, { "label": "Amber", "args": ["--palette=amber"] }, { "label": "Green", "args": ["--palette=green"] }, { "label": "Cool", "args": ["--palette=cool"] }] },
+    { "id": "audio", "label": "Game audio", "in": "args", "choices": [{ "label": "On", "args": ["--audio"] }, { "label": "Muted", "args": ["--mute-audio"] }] },
+    { "id": "scanlines", "label": "CRT scanlines", "in": "args", "choices": [{ "label": "Off", "args": ["--no-scanlines"] }, { "label": "On", "args": ["--scanlines"] }] },
+    { "id": "scale", "label": "Image scaling", "in": "args", "choices": [{ "label": "Integer pixel scaling", "args": ["--integer-scale"] }, { "label": "Fill available area", "args": ["--smooth-scale"] }] },
+    { "id": "filter", "label": "Pixel filter", "in": "args", "choices": [{ "label": "Sharp / nearest neighbour", "args": ["--nearest-filter"] }, { "label": "Smooth / linear", "args": ["--linear-filter"] }] },
+    { "id": "auto_resume", "label": "Automatic save and resume", "help": "Periodically saves the running game and resumes it on the next launch. Manual slots remain separate.", "in": "args", "choices": [{ "label": "Enabled", "args": ["--auto-resume"] }, { "label": "Disabled", "args": ["--no-auto-resume"] }] },
+    { "id": "autosave_interval", "label": "Auto-save interval", "help": "How often a background resume snapshot is written while playing.", "in": "args", "slider": { "min": 10, "max": 300, "step": 10, "format": "%d", "args": ["--autosave-interval={value}"] } },
+    { "id": "input_overlay", "label": "Live input overlay", "help": "Displays both joystick states and all four paddle positions in-game.", "in": "args", "choices": [{ "label": "Off", "args": ["--hide-input-overlay"] }, { "label": "On", "args": ["--show-input-overlay"] }] },
+    { "id": "rewind", "label": "Rewind buffer", "help": "More history uses more memory (up to the launcher's 64 MiB cap).", "in": "args", "choices": [{ "label": "1 second", "args": ["--rewind-seconds=1"] }, { "label": "2 seconds", "args": ["--rewind-seconds=2"] }, { "label": "4 seconds", "args": ["--rewind-seconds=4"] }, { "label": "8 seconds", "args": ["--rewind-seconds=8"] }] },
+    { "id": "volume", "label": "Master volume", "in": "args", "slider": { "min": 0, "max": 2, "step": 0.05, "format": "%.2f", "args": ["--volume={value}"] } },
+    { "id": "scanline_strength", "label": "Scanline strength", "in": "args", "slider": { "min": 0, "max": 1, "step": 0.05, "format": "%.2f", "args": ["--scanline-strength={value}"] } },
+    { "id": "brightness", "label": "Brightness", "in": "args", "slider": { "min": 0.25, "max": 2, "step": 0.05, "format": "%.2f", "args": ["--brightness={value}"] } },
+    { "id": "contrast", "label": "Contrast", "in": "args", "slider": { "min": 0.25, "max": 2, "step": 0.05, "format": "%.2f", "args": ["--contrast={value}"] } },
+    { "id": "saturation", "label": "Saturation", "in": "args", "slider": { "min": 0, "max": 2, "step": 0.05, "format": "%.2f", "args": ["--saturation={value}"] } },
+    { "id": "deadzone", "label": "Controller analog deadzone", "in": "args", "slider": { "min": 0.05, "max": 0.75, "step": 0.05, "format": "%.2f", "args": ["--deadzone={value}"] } },
+    { "id": "turbo_fire", "label": "Turbo fire", "in": "args", "choices": [{ "label": "Off", "args": ["--no-turbo-fire"] }, { "label": "On", "args": ["--turbo-fire"] }] },
+    { "id": "phosphor", "label": "Phosphor persistence", "in": "args", "choices": [{ "label": "Off", "args": ["--no-phosphor"] }, { "label": "On", "args": ["--phosphor"] }] },
+    { "id": "performance", "label": "Performance overlay", "in": "args", "choices": [{ "label": "Off", "args": ["--hide-performance"] }, { "label": "On", "args": ["--show-performance"] }] },
+    { "id": "layout", "label": "Game layout", "help": "The widescreen layout keeps the game picture at 4:3 and uses the side area for live information.", "in": "args", "choices": [{ "label": "Classic 4:3", "args": ["--classic-layout"] }, { "label": "Widescreen dashboard", "args": ["--widescreen"] }] },
+    { "id": "game_hud", "label": "Gameplay HUD", "in": "args", "choices": [{ "label": "Visible", "args": ["--show-hud"] }, { "label": "Hidden", "args": ["--hide-hud"] }] },
+    { "id": "mouse_paddle", "label": "Mouse paddle control", "help": "Maps mouse position to paddle 1, useful for paddle games.", "in": "args", "choices": [{ "label": "Off", "args": ["--no-mouse-paddle"] }, { "label": "On", "args": ["--mouse-paddle"] }] },
+    { "id": "onscreen_controls", "label": "On-screen virtual controls", "help": "Display holdable virtual joystick and fire buttons.", "in": "args", "choices": [{ "label": "Off", "args": ["--no-on-screen-controls"] }, { "label": "On", "args": ["--on-screen-controls"] }] },
+    { "id": "rumble", "label": "Controller vibration", "in": "args", "choices": [{ "label": "Off", "args": ["--no-rumble"] }, { "label": "On", "args": ["--rumble"] }] },
+    { "id": "replay_loop", "label": "Loop input playback", "in": "args", "choices": [{ "label": "Off", "args": ["--no-loop-replay"] }, { "label": "On", "args": ["--loop-replay"] }] },
+    { "id": "turbo_period", "label": "Turbo fire cadence", "in": "args", "slider": { "min": 2, "max": 30, "step": 1, "format": "%d", "args": ["--turbo-period={value}"] } },
+    { "id": "always_on_top", "label": "Keep game window on top", "in": "args", "choices": [{ "label": "Off", "args": ["--normal-window"] }, { "label": "On", "args": ["--always-on-top"] }] },
+    { "id": "output_resolution", "label": "Window resolution", "help": "Windowed output sizes from 320 x 240 up to 8K UHD. Fullscreen uses the active monitor mode. Large modes require a suitably capable display and GPU.", "in": "args", "choices": [{ "label": "320 x 240 (native low)", "args": ["--resolution=320x240"] }, { "label": "640 x 480", "args": ["--resolution=640x480"] }, { "label": "800 x 600", "args": ["--resolution=800x600"] }, { "label": "1024 x 768", "args": ["--resolution=1024x768"] }, { "label": "1280 x 720 HD", "args": ["--resolution=1280x720"] }, { "label": "1280 x 960", "args": ["--resolution=1280x960"] }, { "label": "1600 x 900", "args": ["--resolution=1600x900"] }, { "label": "1920 x 1080 Full HD", "args": ["--resolution=1920x1080"] }, { "label": "1920 x 1440", "args": ["--resolution=1920x1440"] }, { "label": "2560 x 1440 QHD", "args": ["--resolution=2560x1440"] }, { "label": "3840 x 2160 4K UHD", "args": ["--resolution=3840x2160"] }, { "label": "7680 x 4320 8K UHD", "args": ["--resolution=7680x4320"] }] },
+    { "id": "upscale_factor", "label": "Integer pixel upscaling", "help": "Auto chooses the largest integer multiplier that fits. Fixed multipliers keep Atari pixels sharp; the game picture is never stretched.", "in": "args", "choices": [{ "label": "Auto fit", "args": ["--upscale=auto"] }, { "label": "Native 1x", "args": ["--upscale=1"] }, { "label": "2x", "args": ["--upscale=2"] }, { "label": "3x", "args": ["--upscale=3"] }, { "label": "4x", "args": ["--upscale=4"] }, { "label": "6x", "args": ["--upscale=6"] }, { "label": "8x", "args": ["--upscale=8"] }, { "label": "10x", "args": ["--upscale=10"] }, { "label": "12x", "args": ["--upscale=12"] }, { "label": "16x", "args": ["--upscale=16"] }, { "label": "20x", "args": ["--upscale=20"] }] }
+  ],
+  "saves": ["{data}/user/save-slot-*.a26state", "{data}/user/auto-resume.a26state", "{data}/user/save-previews"],
+  "folders": {
+    "saves": [{ "path": "{data}/user" }],
+    "previews": [{ "path": "{data}/user/save-previews" }],
+    "logs": [{ "path": "{data}/user/logs" }],
+    "screenshots": [{ "path": "{data}/user/screenshots" }],
+    "replays": [{ "path": "{data}/user/replays" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Save Data", "help": "Ten manual save slots and the automatic resume state.", "open": "saves" },
+    { "id": "previews", "label": "Open Save Previews", "help": "BMP thumbnails generated automatically whenever a manual save is written.", "open": "previews" },
+    { "id": "logs", "label": "Open Logs", "help": "Session log for troubleshooting.", "open": "logs" },
+    { "id": "screenshots", "label": "Open Screenshots", "help": "Screenshots captured from the game.", "open": "screenshots" },
+    { "id": "replays", "label": "Open Input Replays", "help": "The last saved input recording can be copied or backed up from here.", "open": "replays" }
+  ]
+}

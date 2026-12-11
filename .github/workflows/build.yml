@@ -1,0 +1,238 @@
+name: E-T---The-Extra-Terrestrial-Recomp Build and Release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: E-T---The-Extra-Terrestrial-Recomp-2600-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Calculate next release version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Increment the minor release number
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_tag="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // ""')"
+          if [[ -z "$latest_tag" ]]; then
+            version="1.0"
+          elif [[ "$latest_tag" =~ ^v?[0-9]+\.[0-9]+$ ]]; then
+            major="$(printf '%s' "$latest_tag" | cut -d. -f1 | sed 's/^v//')"
+            minor="$(printf '%s' "$latest_tag" | cut -d. -f2)"
+            version="$major.$((10#$minor + 1))"
+          else
+            echo "::error::Latest release tag '$latest_tag' is not in the expected vMAJOR.MINOR format."
+            exit 1
+          fi
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Next E-T---The-Extra-Terrestrial-Recomp release: $tag" >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    name: Linux x86_64 build and AppImage
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDL3 desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2-dev libdbus-1-dev libdecor-0-dev libdrm-dev \
+            libegl1-mesa-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev \
+            libibus-1.0-dev libpulse-dev libudev-dev libwayland-dev \
+            libx11-dev libxcursor-dev libxext-dev libxfixes-dev \
+            libxi-dev libxinerama-dev libxkbcommon-dev libxrandr-dev \
+            libxss-dev libxtst-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGAME_LAUNCHER_STATIC_SDL=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test native startup and session tools
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Install and package Linux build
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/game-stage"
+          APPDIR="$RUNNER_TEMP/Game.AppDir"
+          mkdir -p "$STAGE" "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" \
+            "$APPDIR/usr/share/icons/hicolor/scalable/apps" dist
+          cmake --install build --prefix "$STAGE"
+          cp "$STAGE/bin/game-launcher" "$APPDIR/usr/bin/game-launcher"
+          chmod +x "$APPDIR/usr/bin/game-launcher"
+          cat > "$APPDIR/usr/share/applications/game.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=E-T---The-Extra-Terrestrial-Recomp Atari 2600 Recomp
+          Comment=Native Atari 2600 game recompilation
+          Exec=game-launcher
+          Icon=game
+          Categories=Game;ArcadeGame;
+          Terminal=false
+          EOF
+          cat > "$APPDIR/usr/share/icons/hicolor/scalable/apps/game.svg" <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+            <rect width="256" height="256" rx="42" fill="#252b46"/>
+            <rect x="30" y="30" width="196" height="196" rx="24" fill="#e76f32"/>
+            <path d="M56 74h144v108H56z" fill="#171b2d" stroke="#fff" stroke-width="9"/>
+            <path d="M91 112h74M91 145h74" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+            <circle cx="78" cy="204" r="9" fill="#fff"/><circle cx="178" cy="204" r="9" fill="#fff"/>
+          </svg>
+          EOF
+          curl -fsSL --retry 3 \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
+            -o "$RUNNER_TEMP/linuxdeploy.AppImage"
+          chmod +x "$RUNNER_TEMP/linuxdeploy.AppImage"
+          (
+            cd dist
+            APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/linuxdeploy.AppImage" \
+              --appdir "$APPDIR" \
+              --executable "$APPDIR/usr/bin/game-launcher" \
+              --desktop-file "$APPDIR/usr/share/applications/game.desktop" \
+              --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/game.svg" \
+              --output appimage
+          )
+          APPIMAGE_PATH="$(find dist -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+          if [[ -z "$APPIMAGE_PATH" ]]; then
+            echo "::error::linuxdeploy did not produce an AppImage."
+            exit 1
+          fi
+          mv "$APPIMAGE_PATH" "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-linux-x86_64.AppImage"
+          tar -C "$STAGE" -czf "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-linux-x86_64.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-T---The-Extra-Terrestrial-Recomp-linux
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: macOS arm64 build and DMG
+    needs: version
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Apple Silicon runner
+        run: |
+          test "$(uname -m)" = "arm64"
+          echo "Building native Apple Silicon arm64 binary."
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DGAME_LAUNCHER_STATIC_SDL=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test native startup and session tools
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Install and package macOS app
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/game-stage"
+          mkdir -p "$STAGE" dist
+          cmake --install build --prefix "$STAGE"
+          APP_PATH="$(find "$STAGE" -maxdepth 2 -type d -name '*.app' -print -quit)"
+          if [[ -z "$APP_PATH" ]]; then
+            echo "::error::CMake install did not produce a macOS .app bundle."
+            find "$STAGE" -maxdepth 3 -print
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" \
+            "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-macos-arm64.zip"
+          hdiutil create -volname "E-T---The-Extra-Terrestrial-Recomp Atari 2600 Recomp" \
+            -srcfolder "$APP_PATH" -ov -format UDZO \
+            "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-macos-arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-T---The-Extra-Terrestrial-Recomp-macos-arm64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 build and EXE
+    needs: version
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DGAME_LAUNCHER_STATIC_SDL=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test native startup and session tools
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Install and package Windows build
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "game-stage"
+          New-Item -ItemType Directory -Force -Path $stage, "dist" | Out-Null
+          cmake --install build --config Release --prefix $stage
+          $exe = Join-Path $stage "bin/game-launcher.exe"
+          if (-not (Test-Path $exe)) {
+            Get-ChildItem -Recurse $stage
+            throw "CMake install did not produce bin/game-launcher.exe."
+          }
+          $version = $env:VERSION
+          Copy-Item $exe "dist/E-T---The-Extra-Terrestrial-Recomp-v$version-windows-x64.exe"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath "dist/E-T---The-Extra-Terrestrial-Recomp-v$version-windows-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-T---The-Extra-Terrestrial-Recomp-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish versioned GitHub Release
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [version, linux, macos, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all platform packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: E-T---The-Extra-Terrestrial-Recomp-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate checksums and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$(find release-assets -maxdepth 1 -type f -print -quit)"
+          (
+            cd release-assets
+            sha256sum * > SHA256SUMS.txt
+          )
+          notes="Experimental native recompilation build. The release includes Linux x86_64 AppImage/tarball, Apple Silicon macOS DMG/ZIP, and Windows x64 EXE/ZIP. No ROM is included. CI verifies compilation and a synthetic native-startup fixture; it does not certify full gameplay compatibility."
+          gh release create "$TAG" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "E-T---The-Extra-Terrestrial-Recomp Atari 2600 Recomp v$VERSION" \
+            --notes "$notes" \
+            --target "$GITHUB_SHA" \
+            --latest
+          echo "Published $TAG" >> "$GITHUB_STEP_SUMMARY"
