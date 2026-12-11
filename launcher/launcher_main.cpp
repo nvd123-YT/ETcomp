@@ -791,8 +791,11 @@ bool load_auto_state(AppState& state) {
     append_session_log(state,state.save_status);
     return false;
   }
-  state.options_open=true;
-  state.paused=true;
+  // Auto-resume means continue playing immediately after the previous
+  // session is restored; do not leave the restored game paused behind
+  // the options screen.
+  state.options_open=false;
+  state.paused=false;
   state.game_started=true;
   state.last_playtime_tick_ns=SDL_GetTicksNS();
   state.last_auto_save_tick_ns=state.last_playtime_tick_ns;
