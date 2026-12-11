@@ -35,6 +35,7 @@ public:
   void reset() override { if (is_loaded()) machine_.reset(); error_.clear(); }
   void run_frame(const recomp::InputState& input) override {
     if (!is_loaded()) return;
+    error_.clear();
     for (unsigned player=0;player<2;++player) {
       const auto& joy=input.joysticks[player];
       machine_.set_joystick(player,{joy.up,joy.down,joy.left,joy.right,joy.fire});
@@ -48,7 +49,7 @@ public:
     if (input.difficulty_b[1]) switches=static_cast<std::uint8_t>(switches&~0x08U);
     if (input.color_pressed) switches=static_cast<std::uint8_t>(switches&~0x80U);
     machine_.set_console_switches(switches);
-    const auto result=machine_.run_native_frame(&atari2600_generated::execute_native_block);
+    const auto result=machine_.run_native_frame_with_fallback(&atari2600_generated::execute_native_block);
     if (!result.ok) error_=result.error;
   }
   recomp::VideoFrame video_frame() const override {
