@@ -1,3 +1,3 @@
 Status: native code generated; real gameplay is not yet certified.
 Static analysis only covers reachable, statically resolved code paths.
-Unknown native program counters fail closed; no interpreter fallback is included.
+Dynamic program counters use the bundled reference-CPU instruction fallback; native dispatch resumes when execution reaches a generated block.
