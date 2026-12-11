@@ -77,6 +77,9 @@ jobs:
           mkdir -p "$STAGE" "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" \
             "$APPDIR/usr/share/icons/hicolor/scalable/apps" dist
           cmake --install build --prefix "$STAGE"
+          test -s recomplauncher.json
+          cp recomplauncher.json "$STAGE/recomplauncher.json"
+          cp recomplauncher.json "$APPDIR/recomplauncher.json"
           cp "$STAGE/bin/game-launcher" "$APPDIR/usr/bin/game-launcher"
           chmod +x "$APPDIR/usr/bin/game-launcher"
           cat > "$APPDIR/usr/share/applications/game.desktop" <<'EOF'
@@ -150,16 +153,18 @@ jobs:
           STAGE="$RUNNER_TEMP/game-stage"
           mkdir -p "$STAGE" dist
           cmake --install build --prefix "$STAGE"
+          test -s recomplauncher.json
+          cp recomplauncher.json "$STAGE/recomplauncher.json"
           APP_PATH="$(find "$STAGE" -maxdepth 2 -type d -name '*.app' -print -quit)"
           if [[ -z "$APP_PATH" ]]; then
             echo "::error::CMake install did not produce a macOS .app bundle."
             find "$STAGE" -maxdepth 3 -print
             exit 1
           fi
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" \
+          ditto -c -k --sequesterRsrc --keepParent "$STAGE" \
             "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-macos-arm64.zip"
           hdiutil create -volname "E-T---The-Extra-Terrestrial-Recomp Atari 2600 Recomp" \
-            -srcfolder "$APP_PATH" -ov -format UDZO \
+            -srcfolder "$STAGE" -ov -format UDZO \
             "dist/E-T---The-Extra-Terrestrial-Recomp-v$VERSION-macos-arm64.dmg"
       - uses: actions/upload-artifact@v4
         with:
@@ -188,6 +193,8 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP "game-stage"
           New-Item -ItemType Directory -Force -Path $stage, "dist" | Out-Null
           cmake --install build --config Release --prefix $stage
+          if (-not (Test-Path "recomplauncher.json")) { throw "recomplauncher.json is missing from the source checkout." }
+          Copy-Item "recomplauncher.json" (Join-Path $stage "recomplauncher.json")
           $exe = Join-Path $stage "bin/game-launcher.exe"
           if (-not (Test-Path $exe)) {
             Get-ChildItem -Recurse $stage
@@ -209,6 +216,7 @@ jobs:
     needs: [version, linux, macos, windows]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - name: Download all platform packages
         uses: actions/download-artifact@v4
         with:
@@ -223,6 +231,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -s recomplauncher.json
+          jq empty recomplauncher.json
+          cp recomplauncher.json release-assets/recomplauncher.json
           test -n "$(find release-assets -maxdepth 1 -type f -print -quit)"
           (
             cd release-assets
