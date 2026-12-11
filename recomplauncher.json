@@ -2,7 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "E-T---The-Extra-Terrestrial-Recomp",
-  "repo": "nvd123-YT/E-T---The-Extra-Terrestrial-Recomp",
+  "repo": "nvd123-YT/ETcomp",
   "inputs": [
     {
       "id": "game",
