@@ -18,6 +18,16 @@ constexpr std::uint8_t bit(std::uint8_t value, unsigned index) {
   return static_cast<std::uint8_t>((value >> index) & 1U);
 }
 
+std::string format_cpu_address(std::uint16_t address) {
+  constexpr char digits[]="0123456789ABCDEF";
+  std::string result="$0000";
+  for (int i=0;i<4;++i) {
+    result[static_cast<std::size_t>(4-i)]=digits[address&0x0fU];
+    address=static_cast<std::uint16_t>(address>>4U);
+  }
+  return result;
+}
+
 struct Tia {
   static constexpr int Width = AtariMachine::ScreenWidth;
   static constexpr int Height = AtariMachine::NtscHeight;
@@ -806,7 +816,7 @@ MachineRunResult AtariMachine::run_native_frame(
     const auto executed=dispatcher(*this);
     if (executed==0) {
       result.ok=false;
-      result.error="No generated native block for PC $"+std::to_string(cpu_state().pc)+
+      result.error="No generated native block for PC "+format_cpu_address(cpu_state().pc)+
           ". Native dynamic-block compilation/dispatch is required for this path.";
       break;
     }
@@ -853,19 +863,12 @@ MachineRunResult AtariMachine::run_native_frame_with_fallback(
     const auto step=step_instruction();
     if (!step.supported) {
       constexpr char hex[]="0123456789ABCDEF";
-      const auto byte_hex=[&](std::uint8_t value) {
-        std::string text;
-        text.push_back(hex[(value>>4U)&0x0fU]);
-        text.push_back(hex[value&0x0fU]);
-        return text;
-      };
-      const auto word_hex=[&](std::uint16_t value) {
-        return byte_hex(static_cast<std::uint8_t>(value>>8U))+
-            byte_hex(static_cast<std::uint8_t>(value));
-      };
+      std::string opcode_hex;
+      opcode_hex.push_back(hex[(step.opcode>>4U)&0x0fU]);
+      opcode_hex.push_back(hex[step.opcode&0x0fU]);
       result.ok=false;
       result.error="Interpreter fallback encountered unsupported opcode $"+
-          byte_hex(step.opcode)+" at PC $"+word_hex(step.instruction_address)+".";
+          opcode_hex+" at PC "+format_cpu_address(step.instruction_address)+".";
       break;
     }
     ++result.instructions;
