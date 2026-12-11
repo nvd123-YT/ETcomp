@@ -400,8 +400,11 @@ CpuStepResult Cpu6507::step(CpuBus& bus) {
   const auto opcode = fetch(bus, 0);
   const auto finish = [this, &bus, opcode, instruction_address](std::uint8_t cycles,
                                            bool supported = true) {
-    state_.cycles += cycles;
     bus.end_instruction(cycles);
+    state_.cycles += cycles;
+    // Match native instruction completion: WSYNC holds the 6507 until the
+    // next scanline. Omitting this hook desynchronizes TIA raster writes.
+    bus.after_instruction();
     return CpuStepResult{opcode, cycles, supported, instruction_address};
   };
   const auto instruction = instructions()[opcode];
