@@ -56,7 +56,7 @@ The included .github/workflows/build.yml is configured for this project name and
 
 ## Compatibility note
 
-A successful build confirms that the generated source and launcher compile; it does not certify full gameplay compatibility. The native runtime stops with an error if execution reaches a program counter that has no generated block. Test the actual game, expected controller, graphics, sound, reset behavior, and sustained play.
+A successful build confirms that the generated source and launcher compile; it does not certify full gameplay compatibility. Generated native blocks are used whenever available; unresolved dynamic targets, including routines executed from RIOT RAM, use the bundled reference CPU one instruction at a time before native dispatch is retried. Fallback paths are slower and still require real-game validation. Test the actual game, expected controller, graphics, sound, reset behavior, and sustained play.
 
 ## Distribution notice
 
